@@ -1,0 +1,106 @@
+<div class="page-header">
+  <div>
+    <h1>Consumer Groups</h1>
+    <p>Listez les groupes de consommateurs et inspectez leurs offsets et leur lag via <code>kafka-consumer-groups.sh</code>.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" (click)="refresh()" [disabled]="store.loading()">
+    Rafraîchir
+  </button>
+</div>
+
+@if (store.error()) {
+  <div class="alert-error">{{ store.error() }}</div>
+}
+@if (store.successMessage()) {
+  <div class="alert-success">{{ store.successMessage() }}</div>
+}
+
+<section class="card list-card">
+  <h2>Groupes enregistrés ({{ store.groups().length }})</h2>
+  @if (store.groups().length === 0) {
+    <div class="empty-state">Aucun consumer group actif ou enregistré sur ce cluster.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Group ID</th>
+            <th>État</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of store.groups(); track group.groupId) {
+            <tr>
+              <td class="mono">{{ group.groupId }}</td>
+              <td>
+                <span class="badge" [class.badge-success]="group.state.toUpperCase() === 'STABLE'">
+                  {{ group.state }}
+                </span>
+              </td>
+              <td class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="inspect(group.groupId)">
+                  Offsets & Lag
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" (click)="remove(group.groupId)">
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (store.selectedGroup(); as selected) {
+  <section class="card detail-card">
+    <div class="detail-header">
+      <div>
+        <h2>Détails : <span class="mono">{{ selected.groupId }}</span></h2>
+        <p class="detail-sub">
+          État : <strong>{{ selected.state }}</strong> · Lag total :
+          <strong class="mono">{{ selected.totalLag }}</strong>
+        </p>
+      </div>
+    </div>
+
+    @if (selected.offsets.length === 0) {
+      <div class="empty-state">Aucun offset enregistré pour ce groupe.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Topic</th>
+              <th>Partition</th>
+              <th>Current Offset</th>
+              <th>Log End Offset</th>
+              <th>Lag</th>
+              <th>Client ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of selected.offsets; track $index) {
+              <tr>
+                <td class="mono">{{ row.topic }}</td>
+                <td class="mono">{{ row.partition }}</td>
+                <td class="mono">{{ row.currentOffset ?? '-' }}</td>
+                <td class="mono">{{ row.logEndOffset ?? '-' }}</td>
+                <td class="mono">{{ row.lag ?? '-' }}</td>
+                <td class="mono">{{ row.clientId ?? '-' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
+
+<app-command-console
+  [command]="store.lastCommand()"
+  [output]="store.lastOutput()"
+  [isError]="store.lastCommandError()"
+/>

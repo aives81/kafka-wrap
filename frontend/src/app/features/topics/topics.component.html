@@ -1,0 +1,190 @@
+<div class="page-header">
+  <div>
+    <h1>Topics Kafka</h1>
+    <p>Créez, inspectez, augmentez les partitions ou supprimez vos topics via <code>kafka-topics.sh</code>.</p>
+  </div>
+  <div class="header-actions">
+    <label class="checkbox-label">
+      <input
+        type="checkbox"
+        [ngModel]="store.includeInternal()"
+        (ngModelChange)="toggleInternal($event)"
+      />
+      <span>Inclure les topics internes</span>
+    </label>
+    <button type="button" class="btn btn-secondary" (click)="refresh()" [disabled]="store.loading()">
+      Rafraîchir
+    </button>
+  </div>
+</div>
+
+@if (store.error()) {
+  <div class="alert-error">{{ store.error() }}</div>
+}
+@if (store.successMessage()) {
+  <div class="alert-success">{{ store.successMessage() }}</div>
+}
+
+<section class="card create-card">
+  <h2>Créer un topic</h2>
+  <form class="create-grid" (ngSubmit)="createTopic()">
+    <div class="form-group">
+      <label for="topic-name">Nom du topic</label>
+      <input
+        id="topic-name"
+        name="topicName"
+        type="text"
+        required
+        placeholder="ex: orders-events"
+        [ngModel]="newName()"
+        (ngModelChange)="newName.set($event)"
+      />
+    </div>
+    <div class="form-group">
+      <label for="topic-partitions">Partitions</label>
+      <input
+        id="topic-partitions"
+        name="partitions"
+        type="number"
+        min="1"
+        required
+        [ngModel]="newPartitions()"
+        (ngModelChange)="newPartitions.set($event)"
+      />
+    </div>
+    <div class="form-group">
+      <label for="topic-rf">Facteur de réplication</label>
+      <input
+        id="topic-rf"
+        name="replicationFactor"
+        type="number"
+        min="1"
+        required
+        [ngModel]="newReplicationFactor()"
+        (ngModelChange)="newReplicationFactor.set($event)"
+      />
+    </div>
+    <div class="create-action">
+      <button type="submit" class="btn btn-primary" [disabled]="store.loading() || !newName().trim()">
+        Créer le topic
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card table-card">
+  <h2>Topics du cluster ({{ store.topics().length }})</h2>
+  @if (store.topics().length === 0) {
+    <div class="empty-state">Aucun topic trouvé. Créez votre premier topic ci-dessus.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Partitions</th>
+            <th>Réplication</th>
+            <th>Type</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (topic of store.topics(); track topic.name) {
+            <tr>
+              <td class="mono">{{ topic.name }}</td>
+              <td>{{ topic.partitionCount }}</td>
+              <td>{{ topic.replicationFactor }}</td>
+              <td>
+                <span class="badge" [class.badge-warning]="topic.internal">
+                  {{ topic.internal ? 'Interne' : 'Utilisateur' }}
+                </span>
+              </td>
+              <td class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="selectTopic(topic)">
+                  Décrire
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  (click)="requestDelete(topic.name)"
+                >
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (store.selectedTopic(); as selected) {
+  <section class="card detail-card">
+    <div class="detail-header">
+      <div>
+        <h2>Détails : <span class="mono">{{ selected.name }}</span></h2>
+        <p class="detail-sub">
+          {{ selected.partitionCount }} partition(s) · Facteur de réplication : {{ selected.replicationFactor }}
+        </p>
+      </div>
+      <form class="alter-form" (ngSubmit)="updatePartitions()">
+        <input
+          type="number"
+          name="alterPartitions"
+          [min]="selected.partitionCount + 1"
+          [ngModel]="alterPartitions()"
+          (ngModelChange)="alterPartitions.set($event)"
+        />
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="store.loading()">
+          Augmenter les partitions
+        </button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Partition</th>
+            <th>Leader</th>
+            <th>Replicas</th>
+            <th>ISR</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of selected.partitions; track p.partition) {
+            <tr>
+              <td class="mono">#{{ p.partition }}</td>
+              <td class="mono">{{ p.leader }}</td>
+              <td class="mono">{{ p.replicas.join(', ') }}</td>
+              <td class="mono">{{ p.isr.join(', ') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (topicToDelete(); as target) {
+  <div class="modal-backdrop">
+    <div class="modal card">
+      <h3>Confirmer la suppression</h3>
+      <p>
+        Voulez-vous vraiment supprimer le topic <strong class="mono">{{ target }}</strong> ?
+        Cette action est irréversible.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelDelete()">Annuler</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDelete()">Supprimer</button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-command-console
+  [command]="store.lastCommand()"
+  [output]="store.lastOutput()"
+  [isError]="store.lastCommandError()"
+/>

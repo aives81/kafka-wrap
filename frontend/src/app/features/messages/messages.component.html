@@ -1,0 +1,161 @@
+<div class="page-header">
+  <div>
+    <h1>Messages (Produce & Consume)</h1>
+    <p>
+      Publiez des messages via <code>kafka-console-producer.sh</code> et inspectez-les via
+      <code>kafka-console-consumer.sh</code>.
+    </p>
+  </div>
+</div>
+
+@if (store.error()) {
+  <div class="alert-error">{{ store.error() }}</div>
+}
+@if (store.successMessage()) {
+  <div class="alert-success">{{ store.successMessage() }}</div>
+}
+
+<section class="card topic-bar">
+  <div class="form-group topic-select-group">
+    <label for="msg-topic">Topic cible</label>
+    @if (store.topicNames().length > 0) {
+      <select
+        id="msg-topic"
+        name="selectedTopic"
+        [ngModel]="selectedTopic()"
+        (ngModelChange)="selectedTopic.set($event)"
+      >
+        @for (name of store.topicNames(); track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+    } @else {
+      <input
+        id="msg-topic"
+        name="selectedTopic"
+        type="text"
+        placeholder="Nom du topic (créez d'abord un topic)"
+        [ngModel]="selectedTopic()"
+        (ngModelChange)="selectedTopic.set($event)"
+      />
+    }
+  </div>
+</section>
+
+<div class="messages-grid">
+  <section class="card">
+    <h2>Envoyer un message (Produce)</h2>
+    <form class="produce-form" (ngSubmit)="produce()">
+      <div class="form-group">
+        <label for="msg-key">Clé (optionnelle)</label>
+        <input
+          id="msg-key"
+          name="messageKey"
+          type="text"
+          placeholder="ex: order-123"
+          [ngModel]="messageKey()"
+          (ngModelChange)="messageKey.set($event)"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="msg-value">Contenu (texte ou JSON)</label>
+        <textarea
+          id="msg-value"
+          name="messageValue"
+          rows="4"
+          required
+          placeholder='{"event":"order_created","amount":49.9}'
+          [ngModel]="messageValue()"
+          (ngModelChange)="messageValue.set($event)"
+        ></textarea>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="store.loading() || !selectedTopic().trim() || !messageValue().trim()"
+      >
+        {{ store.loading() ? 'Envoi...' : 'Publier le message' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Lire des messages (Consume)</h2>
+    <form class="consume-form" (ngSubmit)="consume()">
+      <div class="consume-options">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            name="fromBeginning"
+            [ngModel]="fromBeginning()"
+            (ngModelChange)="fromBeginning.set($event)"
+          />
+          <span>Depuis le début (--from-beginning)</span>
+        </label>
+
+        <div class="form-group max-input">
+          <label for="max-messages">Limite (--max-messages)</label>
+          <input
+            id="max-messages"
+            name="maxMessages"
+            type="number"
+            min="1"
+            max="200"
+            [ngModel]="maxMessages()"
+            (ngModelChange)="maxMessages.set($event)"
+          />
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="store.loading() || !selectedTopic().trim()"
+      >
+        {{ store.loading() ? 'Lecture...' : 'Consommer les messages' }}
+      </button>
+    </form>
+  </section>
+</div>
+
+<section class="card results-card">
+  <h2>Messages reçus ({{ store.messages().length }})</h2>
+  @if (store.messages().length === 0) {
+    <div class="empty-state">Aucun message chargé. Lancez une consommation ci-dessus.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Partition</th>
+            <th>Offset</th>
+            <th>Horodatage</th>
+            <th>Clé</th>
+            <th>Valeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (msg of store.messages(); track $index) {
+            <tr>
+              <td class="mono">{{ msg.partition ?? '-' }}</td>
+              <td class="mono">{{ msg.offset ?? '-' }}</td>
+              <td class="mono">
+                {{ msg.timestamp ? (msg.timestamp | date: 'yyyy-MM-dd HH:mm:ss') : '-' }}
+              </td>
+              <td class="mono">{{ msg.key ?? 'null' }}</td>
+              <td class="mono value-cell">{{ msg.value }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-command-console
+  [command]="store.lastCommand()"
+  [output]="store.lastOutput()"
+  [isError]="store.lastCommandError()"
+/>

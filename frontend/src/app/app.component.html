@@ -1,0 +1,47 @@
+@if (session.isAuthenticated()) {
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo mono">KW</span>
+        <div>
+          <div class="brand-name">kafka-wrap</div>
+          <div class="brand-sub">Kafka CLI Studio</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a routerLink="/topics" routerLinkActive="active">Topics</a>
+        <a routerLink="/messages" routerLinkActive="active">Messages</a>
+        <a routerLink="/consumer-groups" routerLinkActive="active">Consumer Groups</a>
+        <a routerLink="/brokers" routerLinkActive="active">Brokers & Quorum</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-email mono">{{ session.email() }}</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-status">
+          <span class="status-dot"></span>
+          <span>Cluster Apache Kafka (KRaft)</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="themeService.toggle()">
+            {{ themeService.theme() === 'dark' ? 'Mode Clair' : 'Mode Sombre' }}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="logout()">
+            Déconnexion
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+} @else {
+  <router-outlet></router-outlet>
+}

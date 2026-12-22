@@ -1,0 +1,95 @@
+<div class="page-header">
+  <div>
+    <h1>Brokers & Quorum KRaft</h1>
+    <p>
+      Inspectez les brokers connectés (<code>kafka-broker-api-versions.sh</code>) et l'état du quorum
+      (<code>kafka-metadata-quorum.sh</code>).
+    </p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" (click)="refreshBrokers()" [disabled]="store.loading()">
+      Rafraîchir Brokers
+    </button>
+    <button type="button" class="btn btn-primary" (click)="refreshQuorum()" [disabled]="store.loading()">
+      Rafraîchir Quorum
+    </button>
+  </div>
+</div>
+
+@if (store.error()) {
+  <div class="alert-error">{{ store.error() }}</div>
+}
+
+<section class="card brokers-card">
+  <h2>Brokers du cluster ({{ store.brokers().length }})</h2>
+  @if (store.brokers().length === 0) {
+    <div class="empty-state">Aucun broker détecté.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Node ID</th>
+            <th>Host</th>
+            <th>Port</th>
+            <th>Rack</th>
+            <th>API Versions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (broker of store.brokers(); track broker.id) {
+            <tr>
+              <td class="mono">#{{ broker.id }}</td>
+              <td class="mono">{{ broker.host }}</td>
+              <td class="mono">{{ broker.port }}</td>
+              <td class="mono">{{ broker.rack ?? 'default' }}</td>
+              <td><span class="badge">{{ broker.apiVersionsCount }} APIs</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (store.quorum(); as quorum) {
+  <section class="card quorum-card">
+    <h2>Métadonnées Quorum KRaft</h2>
+    <div class="quorum-grid">
+      <div class="stat-item">
+        <span class="stat-label">Cluster ID</span>
+        <span class="stat-value mono">{{ quorum.clusterId ?? '-' }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Leader ID</span>
+        <span class="stat-value mono">{{ quorum.leaderId ?? '-' }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Leader Epoch</span>
+        <span class="stat-value mono">{{ quorum.leaderEpoch ?? '-' }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">High Watermark</span>
+        <span class="stat-value mono">{{ quorum.highWatermark ?? '-' }}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Voters</span>
+        <span class="stat-value mono">
+          {{ quorum.voters.length ? quorum.voters.join(', ') : '-' }}
+        </span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Observers</span>
+        <span class="stat-value mono">
+          {{ quorum.observers.length ? quorum.observers.join(', ') : 'Aucun' }}
+        </span>
+      </div>
+    </div>
+  </section>
+}
+
+<app-command-console
+  [command]="store.lastCommand()"
+  [output]="store.lastOutput()"
+  [isError]="store.lastCommandError()"
+/>

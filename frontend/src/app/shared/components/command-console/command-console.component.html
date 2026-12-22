@@ -1,0 +1,29 @@
+@if (command()) {
+  <section class="console-box" [class.console-error]="isError()">
+    <div class="console-header">
+      <div class="console-title">
+        <span class="dot"></span>
+        <span>Commande CLI Apache Kafka exécutée</span>
+      </div>
+      <div class="console-actions">
+        <button type="button" class="console-btn" (click)="copyCommand()">
+          {{ copied() ? 'Copié !' : 'Copier la commande' }}
+        </button>
+        @if (output()) {
+          <button type="button" class="console-btn" (click)="toggleOutput()">
+            {{ showOutput() ? 'Masquer la sortie' : 'Afficher la sortie' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="console-command mono">
+      <span class="prompt">$</span>
+      <code>{{ command() }}</code>
+    </div>
+
+    @if (output() && showOutput()) {
+      <pre class="console-output mono">{{ output() }}</pre>
+    }
+  </section>
+}
